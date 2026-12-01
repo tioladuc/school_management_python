@@ -1,4 +1,10 @@
+import re
+
+from apps.company_context.application.dto.academic_year_dto import AcademicYearDto
 from apps.company_context.application.dto.parent_dto import ParentDto
+from apps.company_context.application.dto.staff_dto import StaffDto
+from apps.company_context.application.dto.student_dto import StudentDto
+from apps.company_context.application.dto.yearly_staff_dto import YearlyStaffDto
 from apps.company_context.application.services.school_service import SchoolApplicationService
 
 from ...domain.entities.company import Company
@@ -9,6 +15,7 @@ from ...domain.services.company_suspension_service import CompanySuspensionServi
 from ...domain.exceptions import ConflictError, NotFoundError
 from ..dto.company_dto import CompanyDto
 from types import SimpleNamespace
+from django.contrib.auth import authenticate
 
 class CompanyApplicationService:
     STAFF = 'STAFF'
@@ -99,10 +106,21 @@ class CompanyApplicationService:
         return {"success": True, "message": "Login successful.", "user_data": None}
 
     def loginBeta(self, request, alias, school_id, profile_key, login, password):
+        """print('DUCLAIR TIOTSOP LAMBOU ====================' + alias)
+        data = {"success": True, "message": "Login successful.", "user_data": None, "alias": alias}
+        return SimpleNamespace(**data)"""
         resultProfile = next((item for item in self.getProfiles() if item["value"] == profile_key), None)
+        print('TOTOTOTOTOTOTOTOTTOTOTOT', resultProfile)
+        request.session["logged-in"] = False
 
         if resultProfile is None:
             return False
+
+        data = SchoolApplicationService().get_search(AcademicYearDto, {"status":"ACTIVE"}, alias)
+        if data is None or len(data) != 1:
+            request.session["academic_year_id"] = "-1"
+        else:
+            request.session["academic_year_id"] = data.first().id
         
         if resultProfile['value'] == self.PARENT:
             return self._loginParent(request, alias, school_id, resultProfile, login, password)
@@ -120,18 +138,90 @@ class CompanyApplicationService:
 
     def _loginParent(self, request, alias, school_id, resultProfile, login, password):
         service = SchoolApplicationService()
-        service.get_all(ParentDto, alias)
+        data = None
+        if "@" in login:
+            data = service.get_search(ParentDto, {"email":login, "password":password, "status":"ACTIVE"}, alias)
+        elif self.check_phone_number(login.strip()):
+            data = service.get_search(ParentDto, {"phone":login, "password":password, "status":"ACTIVE"}, alias)
 
-        return True    
+        if data is None or len(data) != 1:
+            return False #self.login_exception(request, school_id, resultProfile, self.PARENT, alias, None)
+        else:
+            request.session["school_id"] = school_id
+            request.session["profile"] = resultProfile['value']
+            request.session["profile_name"] = resultProfile['label']
+            request.session["profile_real"] = self.PARENT
+            request.session["user_data"] = data.first()
+            request.session["alias"] = alias
+            request.session["logged-in"] = True
+            return True    
 
     def _loginStaff(self, request, alias, school_id, resultProfile, login, password):
+        service = SchoolApplicationService()
+        data:list = {} 
+        if "@" in login:
+            data = service.get_search(StaffDto, {"email":login, "password":password, "status":"ACTIVE"}, alias)
+        elif self.check_phone_number(login):
+            data = service.get_search(StaffDto, {"phone":login, "password":password, "status":"ACTIVE"}, alias)
+
+        print(data, type(data).__name__)  
+        print("BONGO BINGO BINGO ", len(data))
+        if data is None or len(data) != 1:
+            print('duclair tiotsop tiotsop++9999')
+            return False #self.login_exception(request, school_id, resultProfile, "", alias, None)
+        else:
+            print('duclair tiotsop tiotsop++9999====')
+            ac_yr_staff = service.get_search(YearlyStaffDto, {"academic_year_id":request.session["academic_year_id"], "staff_id":data[0].id, "status":"ACTIVE"}, alias)
+            request.session["school_id"] = school_id
+            request.session["profile"] = resultProfile['value']
+            request.session["profile_name"] = resultProfile['label']
+            request.session["profile_real"] = None if (ac_yr_staff is None or len(ac_yr_staff) != 1) else ac_yr_staff[0].profile
+            request.session["yearly_profile"] = None if (ac_yr_staff is None or len(ac_yr_staff) != 1) else ac_yr_staff[0]
+            #service.get_search(StaffDto, {"academic_year_id":login, "staff_id":password, "status":"ACTIVE"}, alias) # data[0]. # to modify  request.session["academic_year_id"]
+            request.session["user_data"] = None #data[0]
+            request.session["alias"] = alias
+            request.session["logged-in"] = True
+            return True    
         return True
 
     def _loginStudent(self, request, alias, school_id, resultProfile, login, password):
-        return True
+        service = SchoolApplicationService()
+        data = None 
+        if "@" in login:
+            data = service.get_search(StudentDto, {"email":login, "password":password, "status":"ACTIVE"}, alias)
+        elif self.check_phone_number(login.strip()):
+            data = service.get_search(StudentDto, {"phone":login, "password":password, "status":"ACTIVE"}, alias)
+        else:
+            data = service.get_search(StudentDto, {"gov_matricule":login, "password":password, "status":"ACTIVE"}, alias)
+        
+        if data is None or len(data) != 1:
+            return self.login_exception(request, school_id, resultProfile, self.STUDENT, alias, None)
+        else:
+            request.session["school_id"] = school_id
+            request.session["profile"] = resultProfile['value']
+            request.session["profile_name"] = resultProfile['label']
+            request.session["profile_real"] = self.STUDENT
+            request.session["user_data"] = data.first()
+            request.session["alias"] = alias
+            request.session["logged-in"] = True
+            return True    
 
     def _loginSuperadmin(self, request, alias, school_id, resultProfile, login, password):
-        return True
+        user = authenticate(
+            username=login,
+            password=password
+        )
+        if user is not None:
+            request.session["school_id"] = school_id
+            request.session["profile"] = resultProfile['value']
+            request.session["profile_name"] = resultProfile['label']
+            request.session["profile_real"] = self.SUPERADMIN
+            request.session["user_data"] = user
+            request.session["alias"] = alias
+            request.session["logged-in"] = True
+            return True
+        else:
+            return self.login_exception(request, school_id, resultProfile, self.SUPERADMIN, alias, None)
 
     # For company database initialization and school creation
     def initialize_company_bd_with_empty_basic_tables(self, company_id):
@@ -170,9 +260,18 @@ class CompanyApplicationService:
             return False 
 
 
+    def check_phone_number(self, phone:str):
+        return bool(re.fullmatch(r"^\+?[\d\s()-]{10,20}$", phone.strip()))
 
-
-
+    def login_exception(self, request, school_id, resultProfile, profile_real, alias, data):
+        request.session["school_id"] = school_id
+        request.session["profile"] = resultProfile['value']
+        request.session["profile_name"] = resultProfile['label']
+        request.session["profile_real"] = profile_real
+        request.session["user_data"] = data
+        request.session["alias"] = alias
+        request.session["logged-in"] = True
+        return True
 
 
     

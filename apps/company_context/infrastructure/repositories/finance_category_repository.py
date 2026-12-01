@@ -15,6 +15,14 @@ class FinanceCategoryRepository:
 
     def __init__(self, connection_alias="default"):
         self.connection_alias = connection_alias or "default"
+        
+    def get_search(self, search=None, db_alias="default"):
+        querySet = FinanceCategoryModel.objects.using(self._db_alias(db_alias))
+        if search is None:
+            return querySet.all()
+        if  isinstance(search, dict):
+            return querySet.filter(**search)
+        return querySet.filter(search)
 
     def _db_alias(self, db_alias=None):
         return db_alias or self.connection_alias

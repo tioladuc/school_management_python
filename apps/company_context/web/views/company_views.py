@@ -67,7 +67,7 @@ class CompanyLoginView(View):
         service = get_company_service()
 
         # 3. Send the data to the application layer
-        est_valid = service.loginBeta(self, request, request.session.get("alias"), school_id, profile, username, password)
+        est_valid = service.loginBeta(request, request.session.get("alias"), school_id, profile, username, password)
         """userInDto = UserInDto(
             company_code=request.session.get("company_code"),
             school_id=school_id,
@@ -97,7 +97,8 @@ class CompanyLoginView(View):
         request.session["logged-in"] = True
         print(request.session)
         print("duclair tiotsop lambou et toi toi toi toi")"""
-
+        request.session["logged-in"] = True
+        request.session["school_id"] = school_id
         return redirect(UrlRouteName.COMPANIES_LIST_NAME)#(self.template_name_home)
 
 class CompanyPasswordResetView(View):

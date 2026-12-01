@@ -5,7 +5,11 @@ import pkgutil
 import re
 
 from apps.company_context.application import dto
+from apps.company_context.application.dto.staff_dto import StaffDto
+from apps.company_context.application.dto.student_dto import StudentDto
 from apps.company_context.infrastructure import repositories
+from apps.company_context.infrastructure.mappers.staff_mapper import StaffMapper
+from apps.company_context.infrastructure.mappers.student_mapper import StudentMapper
 
 
 class SchoolApplicationService:
@@ -117,18 +121,17 @@ class SchoolApplicationService:
         #entities = repository.get_all(db_alias)
 
         return [
-            dto.to_dto(entity)
+            self.convert(dto, entity) #dto.to_dto(entity)
             for entity in repository.get_all(db_alias)
         ]
 
     def get_search(self, dto, search: dict, db_alias="default"):
-    
         repository = self._get_repository(dto, db_alias)
-    
+        
         #entities = repository.get_all(db_alias)
-    
+        print(repository.get_search(search, db_alias))
         return [
-            dto.to_dto(entity)
+            self.convert(dto, entity) #dto.to_dto(entity)
             for entity in repository.get_search(search, db_alias)
         ]
     
@@ -142,7 +145,7 @@ class SchoolApplicationService:
         if entity is None:
             return None
 
-        return dto.to_dto(entity)
+        return self.convert(dto, entity) #dto.to_dto(entity)
 
     def save(self, dto, data, db_alias="default"):
         print('MMMMMMMMM save 01')
@@ -167,3 +170,13 @@ class SchoolApplicationService:
         repository = self._get_repository(dto, db_alias)
 
         return repository.delete(id, db_alias)
+
+    def convert(self, dto, data):
+        if type(dto).__name__ in "StaffDto":
+            return StaffDto.toDto(StaffMapper.to_domain(data))
+        if type(dto).__name__ in "StudentDto":
+            return StudentDto.toDto(StudentMapper.to_domain(data))
+        
+        return data
+                    
+

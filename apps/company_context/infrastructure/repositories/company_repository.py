@@ -70,6 +70,14 @@ class CompanyRepository:
     def get_by_code(self, code):
         return CompanyModel.objects.filter(code=code.strip().upper()).first()
 
+    def get_search(self, search=None, db_alias="default"):
+        querySet = CompanyModel.objects.using(self._db_alias(db_alias))
+        if search is None:
+            return querySet.all()
+        if  isinstance(search, dict):
+            return querySet.filter(**search)
+        return querySet.filter(search)
+
     def search(self, search="", status=None):
         qs = CompanyModel.objects.all()
         if search:

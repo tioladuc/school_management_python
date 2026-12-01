@@ -13,7 +13,13 @@ class SchoolRepository:
     def get_all(self, db_alias="default"):
         return SchoolModel.objects.using(db_alias).all()
 
-
+    def get_search(self, search=None, db_alias="default"):
+        querySet = SchoolModel.objects.using(self._db_alias(db_alias))
+        if search is None:
+            return querySet.all()
+        if  isinstance(search, dict):
+            return querySet.filter(**search)
+        return querySet.filter(search)
 
     def get_by_id(self, school_id, db_alias="default"):
         return SchoolModel.objects.using(db_alias).filter(

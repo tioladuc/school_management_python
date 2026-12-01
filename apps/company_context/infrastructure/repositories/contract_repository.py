@@ -11,3 +11,13 @@ class ContractRepository:
         obj=ContractModel.objects.filter(company_id=company_id,status='ACTIVE').order_by('-start_date').first()
         return ContractMapper.to_domain(obj) if obj else None
     def list_for_company(self, company_id): return [ContractMapper.to_domain(x) for x in ContractModel.objects.filter(company_id=company_id).order_by('-start_date')]
+
+        
+    def get_search(self, search=None, db_alias="default"):
+        querySet = ContractModel.objects.using(self._db_alias(db_alias))
+        if search is None:
+            return querySet.all()
+        if  isinstance(search, dict):
+            return querySet.filter(**search)
+        return querySet.filter(search)
+    
