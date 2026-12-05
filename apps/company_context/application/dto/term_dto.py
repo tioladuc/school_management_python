@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from datetime import datetime
 
+from django.core.serializers import json
+
 from apps.company_context.domain.entities.term import Term
 
 
@@ -18,6 +20,19 @@ class TermDto:
     created_by_id: int | None = None
     update_by_id: int | None = None
     id: int | None = None
+    
+    def to_dict(self, exclude_password: bool = True) -> dict:
+        data = asdict(self)
+        if exclude_password:
+            data.pop("password", None)
+        if self.created_at:
+            data["created_at"] = self.created_at.isoformat()
+        if self.updated_at:
+            data["updated_at"] = self.updated_at.isoformat()
+        return data
+
+    def to_json(self, exclude_password: bool = True) -> str:
+        return json.dumps(self.to_dict(exclude_password=exclude_password))
 
     @staticmethod
     def to_domain(m):

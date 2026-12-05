@@ -120,7 +120,7 @@ class CompanyApplicationService:
         if data is None or len(data) != 1:
             request.session["academic_year_id"] = "-1"
         else:
-            request.session["academic_year_id"] = data.first().id
+            request.session["academic_year_id"] = data[0].id
         
         if resultProfile['value'] == self.PARENT:
             return self._loginParent(request, alias, school_id, resultProfile, login, password)
@@ -151,7 +151,7 @@ class CompanyApplicationService:
             request.session["profile"] = resultProfile['value']
             request.session["profile_name"] = resultProfile['label']
             request.session["profile_real"] = self.PARENT
-            request.session["user_data"] = data.first()
+            request.session["user_data"] = data[0].to_dict()
             request.session["alias"] = alias
             request.session["logged-in"] = True
             return True    
@@ -176,11 +176,13 @@ class CompanyApplicationService:
             request.session["profile"] = resultProfile['value']
             request.session["profile_name"] = resultProfile['label']
             request.session["profile_real"] = None if (ac_yr_staff is None or len(ac_yr_staff) != 1) else ac_yr_staff[0].profile
-            request.session["yearly_profile"] = None if (ac_yr_staff is None or len(ac_yr_staff) != 1) else ac_yr_staff[0]
-            #service.get_search(StaffDto, {"academic_year_id":login, "staff_id":password, "status":"ACTIVE"}, alias) # data[0]. # to modify  request.session["academic_year_id"]
-            request.session["user_data"] = None #data[0]
+            request.session["yearly_profile"] = None if (ac_yr_staff is None or len(ac_yr_staff) != 1) else ac_yr_staff[0].to_dict()            
+            request.session["user_data"] = data[0].to_dict()
             request.session["alias"] = alias
             request.session["logged-in"] = True
+            print('HHHHHHHHHHHHHHHHHHHHH', request.session)
+            for key, value in request.session.items():
+                print(f"{key}: {value}")
             return True    
         return True
 
@@ -201,7 +203,7 @@ class CompanyApplicationService:
             request.session["profile"] = resultProfile['value']
             request.session["profile_name"] = resultProfile['label']
             request.session["profile_real"] = self.STUDENT
-            request.session["user_data"] = data.first()
+            request.session["user_data"] = data[0].to_dict()
             request.session["alias"] = alias
             request.session["logged-in"] = True
             return True    

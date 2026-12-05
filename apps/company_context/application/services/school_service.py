@@ -129,7 +129,7 @@ class SchoolApplicationService:
         repository = self._get_repository(dto, db_alias)
         
         #entities = repository.get_all(db_alias)
-        print(repository.get_search(search, db_alias))
+        print("YYYYYYYYYYYYYYY",repository.get_search(search, db_alias), search)
         return [
             self.convert(dto, entity) #dto.to_dto(entity)
             for entity in repository.get_search(search, db_alias)
@@ -172,10 +172,13 @@ class SchoolApplicationService:
         return repository.delete(id, db_alias)
 
     def convert(self, dto, data):
-        if type(dto).__name__ in "StaffDto":
-            return StaffDto.toDto(StaffMapper.to_domain(data))
-        if type(dto).__name__ in "StudentDto":
-            return StudentDto.toDto(StudentMapper.to_domain(data))
+        print('UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU', type(dto).__name__, dto, dto.__name__)
+        if dto.__name__ in "StaffDto":
+            print("BINGO StaffDto")
+            return StaffDto.to_dto(StaffMapper.to_domain(data))
+        if dto.__name__ in "StudentDto":
+            print("BINGO StudentDto")
+            return StudentDto.to_dto(StudentMapper.to_domain(data))
         
         return data
                     

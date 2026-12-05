@@ -36,6 +36,7 @@ class AcademicYearView(View):
 
     def get_url(self, action="list", academic_year_id=None):
         print('SSSSSSSSSSSSSSSSSSSS PPPPPPPP 01')
+        
         #url = reverse("academic_year_crud")
         url = self.myRequest.path
 
@@ -52,6 +53,13 @@ class AcademicYearView(View):
 
     def get_context_data(self, request):
         print('SSSSSSSSSSSSSSSSSSSS PPPPPPPP 02')
+        print('FFFFFFFFFFFFFF = ', request.session["school_id"])
+        print('FFFFFFFFFFFFFF profile = ', request.session["profile"])
+        print('FFFFFFFFFFFFFF profile_name = ', request.session["profile_name"])
+        print('FFFFFFFFFFFFFF profile_real = ', request.session["profile_real"])
+        print('FFFFFFFFFFFFFF user_data = ', request.session["user_data"])
+        print('FFFFFFFFFFFFFF alias = ', request.session["alias"])
+        print('FFFFFFFFFFFFFF logged-in = ', request.session["logged-in"])
         self.myRequest = request
         db_alias = request.session.get("alias")
         school_id = request.session.get("school_id")#DUCLAIRTIOTSOP
